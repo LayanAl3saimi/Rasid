@@ -1,5 +1,7 @@
+
 from flask import Flask, render_template, request
 from werkzeug.utils import secure_filename
+from analyzer import analyze_firmware
 import os
 import uuid
 
@@ -63,10 +65,15 @@ def upload_file():
 
     file.save(file_path)
 
+    # تحليل ملف Firmware
+    analysis = analyze_firmware(file_path)
+
+    # عرض نتائج التحليل
     return render_template(
         "result.html",
         camera_type=CAMERA_TYPES[camera_type],
-        filename=original_filename
+        filename=original_filename,
+        analysis=analysis
     )
 
 
