@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 
@@ -8,12 +9,66 @@
     <title>نتائج الفحص | راصد</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .risk-box {
+            margin-top: 20px;
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px solid #ccc;
+            text-align: center;
+        }
+
+        .risk-high {
+            background-color: #fff0f0;
+            border-color: #ff4444;
+        }
+
+        .risk-medium {
+            background-color: #fff8e8;
+            border-color: #ffae42;
+        }
+
+        .risk-low {
+            background-color: #effaf1;
+            border-color: #28c76f;
+        }
+
+        .risk-high h2 {
+            color: #ff4444;
+        }
+
+        .risk-medium h2 {
+            color: #e69500;
+        }
+
+        .risk-low h2 {
+            color: #28a745;
+        }
+
+        .indicator-item {
+            direction: ltr;
+            text-align: left;
+            word-break: break-word;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+
+        .hash-value {
+            direction: ltr;
+            word-break: break-all;
+            text-align: left;
+        }
+    </style>
 </head>
 
 <body>
 
     <header>
         <div class="logo">راصد <span>RASID</span></div>
+
         <nav>
             <a href="/">الرئيسية</a>
             <a href="/#scanner">فحص الأجهزة</a>
@@ -22,39 +77,176 @@
 
     <main class="scanner">
 
-        <h2>تم رفع الملف بنجاح!</h2>
+        <h2>نتائج التحليل الأمني</h2>
 
-        <p>وصل ملف Firmware إلى نظام راصد.</p>
+        <p>تقرير فحص ملف Firmware باستخدام راصد.</p>
 
+        <!-- معلومات الملف -->
         <div class="feature">
-            <h3>معلومات الفحص</h3>
+
+            <h3>معلومات الملف</h3>
 
             <p>نوع الكاميرا: {{ camera_type }}</p>
 
             <p>اسم الملف: {{ filename }}</p>
 
-            <p>حالة الملف: تم الرفع بنجاح</p>
+            {% if analysis.status == "success" %}
+
+                <p>حالة التحليل: مكتمل</p>
+
+                <p>حجم الملف: {{ analysis.file_size_kb }} KB</p>
+
+                <p>نوع الملف: {{ analysis.file_type }}</p>
+
+                <p>البصمة الرقمية SHA-256:</p>
+
+                <p class="hash-value">
+                    {{ analysis.sha256 }}
+                </p>
+
+            {% else %}
+
+                <p>تعذّر التحليل: {{ analysis.message }}</p>
+
+            {% endif %}
+
         </div>
 
-        <div class="feature" style="margin-top: 20px;">
 
-            <h3>حالة التحليل الأمني</h3>
+        {% if analysis.status == "success" %}
+
+        <!-- تصنيف الخطورة -->
+        <div class="feature">
+
+            <h3>التصنيف الأمني النهائي</h3>
+
+            <div class="risk-box
+                {% if analysis.risk.level == 'مرتفع' %}
+                    risk-high
+                {% elif analysis.risk.level == 'متوسط' %}
+                    risk-medium
+                {% else %}
+                    risk-low
+                {% endif %}
+            ">
+
+                {% if analysis.risk.level == "مرتفع" %}
+
+                    <h2>🔴 مستوى الخطورة: مرتفع</h2>
+
+                    <p>
+                        تم اكتشاف عدة مؤشرات أمنية تستدعي المراجعة.
+                    </p>
+
+                {% elif analysis.risk.level == "متوسط" %}
+
+                    <h2>🟠 مستوى الخطورة: متوسط</h2>
+
+                    <p>
+                        تم اكتشاف بعض المؤشرات الأمنية التي تحتاج إلى مراجعة.
+                    </p>
+
+                {% else %}
+
+                    <h2>🟢 مستوى الخطورة: منخفض</h2>
+
+                    <p>
+                        لم يتم اكتشاف مؤشرات كافية لرفع مستوى الخطورة.
+                    </p>
+
+                {% endif %}
+
+                <h3>
+                    درجة المؤشرات: {{ analysis.risk.score }}
+                </h3>
+
+            </div>
+
+        </div>
+
+
+        <!-- المؤشرات الأمنية -->
+        <div class="feature" style="margin-top:20px;">
+
+            <h3>المؤشرات الأمنية المكتشفة</h3>
+
+            {% for category, items in analysis.security_indicators.items() %}
+
+                <div style="margin-top:20px;">
+
+                    <h4>
+
+                        {% if category == "possible_credentials" %}
+
+                            بيانات اعتماد محتملة
+
+                        {% elif category == "ip_addresses" %}
+
+                            عناوين IP
+
+                        {% elif category == "urls" %}
+
+                            روابط URL
+
+                        {% elif category == "debug_indicators" %}
+
+                            مؤشرات خدمات التصحيح
+
+                        {% endif %}
+
+                    </h4>
+
+                    {% if items %}
+
+                        {% for item in items %}
+
+                            <p class="indicator-item">
+                                {{ item }}
+                            </p>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <p>
+                            لم يتم العثور على مؤشرات ضمن هذه الفئة.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- الملاحظة الأمنية -->
+        <div class="feature" style="margin-top:20px;">
+
+            <h3>ملاحظة أمنية</h3>
 
             <p>
-                الملف جاهز للمرحلة التالية من التحليل الأمني.
+                النتائج المعروضة تمثل مؤشرات أمنية أولية
+                مستخرجة من محتوى ملف Firmware.
             </p>
 
             <p>
-                لم يتم إجراء فحص للثغرات الأمنية حتى الآن.
+                وجود هذه المؤشرات لا يثبت وجود ثغرة أمنية،
+                وعدم ظهورها لا يثبت أن الجهاز آمن.
             </p>
 
         </div>
 
-        <a href="/" class="main-button" style="margin-top: 25px;">
+
+        <a href="/" class="main-button" style="margin-top:25px;">
             العودة للرئيسية
         </a>
 
     </main>
+
 
     <footer>
         <p>راصد © 2026</p>
